@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoClean Akanda – Prototype</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#f3f7f3;--card:#fff;--tx:#16301f;--mut:#5b6e61;--bd:#dce6de;--pri:#1f7a4d;--on:#fff;--w:#d97706;--c:#2563eb;--ok:#15803d;--no:#dc2626;--land:#e9f1e4;--water:#bcdcf0;--road:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a13;--card:#17251c;--tx:#e6f0e8;--mut:#9fb3a5;--bd:#27382d;--pri:#34a874;--on:#06210f;--land:#1d2e22;--water:#1c3a52;--road:#2c4033}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a13;--card:#17251c;--tx:#e6f0e8;--mut:#9fb3a5;--bd:#27382d;--pri:#34a874;--on:#06210f;--land:#1d2e22;--water:#1c3a52;--road:#2c4033}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:84px}
+main,.top,.hero{max-width:640px;margin:0 auto;padding:12px 14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0 0 4px;font-size:24px}h3{margin:16px 0 8px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}
+.tap{cursor:pointer}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.mut{color:var(--mut)}label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-bottom:6px}
+button{background:var(--pri);color:var(--on);border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;margin:4px 0}
+button.g{background:transparent;color:var(--pri);border:1px solid var(--pri)}button.g.on{background:var(--pri);color:var(--on)}
+button.no{background:var(--no);color:#fff}
+.b{color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.st b{font-size:24px}
+.map{width:100%;aspect-ratio:100/70;border-radius:12px;border:1px solid var(--bd);display:block}
+.pv{max-width:100%;border-radius:8px;margin:6px 0}
+.leg{font-size:12px;margin:6px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.bar{display:grid;grid-template-columns:110px 1fr 24px;align-items:center;gap:8px;margin:6px 0;font-size:13px}.bar i{height:10px;background:var(--pri);border-radius:5px;display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;margin:0;padding:8px 2px;font-size:18px;display:flex;flex-direction:column;align-items:center}
+nav button small{font-size:11px;font-weight:500}nav button.on{color:var(--pri)}
+#t{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:#16301f;color:#fff;padding:10px 16px;border-radius:8px;z-index:5;max-width:90%}
+.hero{text-align:center}
+</style></head><body>
+<div id="app"></div><div id="t" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CAT=["Déchets ménagers","Encombrants","Gravats","Déchets verts","Plastiques","Autres"];
+const ST={att:["En attente","--w"],cours:["En cours","--c"],ok:["Résolu","--ok"],rej:["Rejeté","--no"]};
+const TABS={citoyen:[["home","Accueil","🏠"],["new","Signaler","➕"],["mine","Suivi","📋"],["map","Carte","🗺️"]],agent:[["home","Missions","🧰"],["map","Carte","🗺️"]],admin:[["home","Tableau","📊"],["rep","Signalements","📋"],["usr","Utilisateurs","👥"],["map","Carte","🗺️"]]};
+let S,U=null,V={};
+const today=()=>new Date().toISOString().slice(0,10);
+const seed=()=>({n:6,users:[{id:1,n:"Marie Obame",e:"citoyen@demo.ga",r:"citoyen",a:1},{id:2,n:"Jean Nzé",e:"agent@demo.ga",r:"agent",a:1},{id:3,n:"Admin Akanda",e:"admin@demo.ga",r:"admin",a:1},{id:4,n:"Paul Mba",e:"agent2@demo.ga",r:"agent",a:1},{id:5,n:"Léa Ndong",e:"lea@demo.ga",r:"citoyen",a:1}],
+reports:[
+{id:1,t:"Tas d’ordures près du marché",c:0,d:"Sacs ouverts sur le bord de la route.",x:30,y:30,u:1,s:"att",ag:null,dt:"2026-11-25",h:[["2026-11-25","Signalement créé","Marie Obame"]]},
+{id:2,t:"Gravats sur la route principale",c:2,d:"Gravats de chantier qui gênent la circulation.",x:62,y:22,u:1,s:"cours",ag:2,dt:"2026-11-22",h:[["2026-11-22","Signalement créé","Marie Obame"],["2026-11-23","Attribué à Jean Nzé","Admin Akanda"],["2026-11-24","Intervention démarrée","Jean Nzé"]]},
+{id:3,t:"Déchets verts au carrefour",c:3,d:"Branches coupées abandonnées.",x:78,y:38,u:1,s:"ok",ag:2,dt:"2026-11-15",h:[["2026-11-15","Signalement créé","Marie Obame"],["2026-11-16","Attribué à Jean Nzé","Admin Akanda"],["2026-11-18","Résolu","Jean Nzé"]]},
+{id:4,t:"Plastiques dans le caniveau",c:4,d:"Bouteilles et sachets qui bouchent l’écoulement.",x:20,y:44,u:5,s:"att",ag:null,dt:"2026-11-27",h:[["2026-11-27","Signalement créé","Léa Ndong"]]},
+{id:5,t:"Encombrants abandonnés",c:1,d:"Vieux matelas.",x:48,y:15,u:5,s:"rej",ag:null,m:"Déjà enlevé avant vérification.",dt:"2026-11-20",h:[["2026-11-20","Signalement créé","Léa Ndong"],["2026-11-21","Rejeté : déjà enlevé avant vérification.","Admin Akanda"]]}]});
+const load=()=>{try{S=JSON.parse(localStorage.getItem("eca1"))}catch(e){}if(!S)S=seed()};
+const save=()=>{try{localStorage.setItem("eca1",JSON.stringify(S))}catch(e){}};
+const usr=id=>S.users.find(u=>u.id==id)||{n:"—"};
+const find=id=>S.reports.find(r=>r.id==id);
+const log=(r,t)=>r.h.push([today(),t,U.n]);
+const toast=m=>{const t=$("#t");t.textContent=m;t.hidden=false;clearTimeout(toast.i);toast.i=setTimeout(()=>t.hidden=true,2600)};
+const bad=s=>`<span class="b" style="background:var(${ST[s][1]})">${ST[s][0]}</span>`;
+const mine=()=>U.r=="citoyen"?S.reports.filter(r=>r.u==U.id):U.r=="agent"?S.reports.filter(r=>r.ag==U.id):S.reports;
+
+function mapHTML(L,o={}){const k=o.k||1,vb=`${50-50*k} ${35-35*k} ${100*k} ${70*k}`,lab={1:"Beaulieu (schéma de démo)",4:"Commune d’Akanda",16:"Gabon – Estuaire"}[k];
+return `<svg viewBox="${vb}" class="map" ${o.pick?'onclick="pick(event)"':""}><rect x="-3000" y="-3000" width="6000" height="6000" fill="var(--land)"/><path d="M-3000 52Q20 46 50 54T3000 50V3000H-3000Z" fill="var(--water)"/><path d="M-3000 25H3000M35 -3000V3000M70 -3000V3000" stroke="var(--road)" stroke-width="${1.2*k}" fill="none"/><text x="50" y="${35-35*k+7*k}" text-anchor="middle" font-size="${4*k}" fill="var(--mut)">${lab}</text>${L.map(r=>`<circle cx="${r.x}" cy="${r.y}" r="${2.2*Math.sqrt(k)}" fill="var(${ST[r.s][1]})" stroke="#fff" stroke-width="${.5*k}" onclick="event.stopPropagation();mk(${r.id})"/>`).join("")}${o.pin?`<circle cx="${o.pin[0]}" cy="${o.pin[1]}" r="2.6" fill="none" stroke="var(--no)" stroke-width="1"/><circle cx="${o.pin[0]}" cy="${o.pin[1]}" r=".8" fill="var(--no)"/>`:""}</svg>`}
+
+const authView=()=>`<div class="hero"><h1>🌿 EcoClean Akanda</h1><p class="mut">Signalez, localisez et suivez les dépôts sauvages à Beaulieu.</p></div><main><div class="card"><b>Accès rapide (démo)</b><div class="row"><button onclick="login('citoyen@demo.ga')">Citoyen</button><button onclick="login('agent@demo.ga')">Agent</button><button onclick="login('admin@demo.ga')">Administrateur</button></div></div>
+<div class="card"><b>Connexion</b><label>E-mail</label><input id="le" placeholder="citoyen@demo.ga"><label>Mot de passe (non vérifié dans le prototype)</label><input id="lp" type="password"><button onclick="login($('#le').value)">Se connecter</button></div>
+<div class="card"><b>Créer un compte citoyen</b><label>Nom</label><input id="rn"><label>E-mail</label><input id="re"><button class="g" onclick="reg()">S’inscrire</button></div>
+<p class="mut"><small>Prototype : les données sont de démonstration et restent dans votre navigateur. <a href="#" onclick="S=seed();save();toast('Données réinitialisées');return false">Réinitialiser</a></small></p></main>`;
+
+const item=r=>`<div class="card tap" onclick="opn(${r.id})"><div class="row sp"><b>${E(r.t)}</b>${bad(r.s)}</div><small class="mut">${CAT[r.c]} · ${r.dt}${r.ag?" · "+E(usr(r.ag).n):""}</small></div>`;
+const list=L=>L.length?L.map(item).join(""):`<p class="mut">Aucun élément.</p>`;
+const stats=L=>`<div class="grid">${Object.keys(ST).map(k=>`<div class="card st" style="border-left:4px solid var(${ST[k][1]})"><b>${L.filter(r=>r.s==k).length}</b><br><small>${ST[k][0]}</small></div>`).join("")}</div>`;
+const bars=()=>{const n=CAT.map((c,i)=>S.reports.filter(r=>r.c==i).length),m=Math.max(1,...n);return `<h3>Par catégorie</h3><div class="card">${CAT.map((c,i)=>`<div class="bar"><span>${c}</span><i style="width:${n[i]/m*100}%"></i><b>${n[i]}</b></div>`).join("")}</div>`};
+
+function formView(){return `<h3>Nouveau signalement</h3><div class="card"><label>Catégorie</label><select id="fc">${CAT.map((c,i)=>`<option value="${i}">${c}</option>`).join("")}</select><label>Titre</label><input id="ft"><label>Description</label><textarea id="fd" rows="3"></textarea><label>Photo (JPG ou PNG, compressée à l’envoi)</label><input type="file" accept="image/jpeg,image/png" onchange="photo(this)"><img id="pv" class="pv" hidden alt="Aperçu"><label>Position : touchez la carte</label><div id="mw">${mapHTML([],{pick:1,pin:V.pos})}</div><button class="g" onclick="geo()">📍 Utiliser ma position (simulée)</button><br><button onclick="submitR()">Envoyer le signalement</button></div>`}
+
+function usersView(){return `<h3>Utilisateurs</h3>`+S.users.map(u=>`<div class="card row sp"><div><b>${E(u.n)}</b><br><small class="mut">${u.r} · ${E(u.e)}</small></div><button class="g" onclick="tog(${u.id})">${u.a?"Désactiver":"Activer"}</button></div>`).join("")+`<div class="card"><b>Ajouter un agent</b><input id="an" placeholder="Nom"><input id="ae" placeholder="E-mail"><button onclick="addAgent()">Créer le compte</button></div>`}
+
+function mapScreen(){const L=mine(),k=V.z||1,sel=V.mk&&find(V.mk);
+return `<h3>Carte des signalements</h3><div class="row">${[["Gabon",16],["Akanda",4],["Beaulieu",1]].map(([n,z])=>`<button class="g ${k==z?"on":""}" onclick="V.z=${z};render()">${n}</button>`).join("")}</div>${mapHTML(L,{k})}<div class="leg row">${Object.keys(ST).map(s=>`<span><i style="background:var(${ST[s][1]})"></i>${ST[s][0]}</span>`).join("")}</div>${sel?item(sel)+(sel.ph?`<img class="pv" src="${sel.ph}" alt="Photo">`:""):`<p class="mut">Touchez un marqueur pour voir le résumé.</p>`}<p class="mut"><small>Schéma de démonstration. La version de production utilise Leaflet et OpenStreetMap.</small></p>`}
+
+function detail(){const r=find(V.sel),adm=U.r=="admin",ag=U.r=="agent";let a="";
+if(adm&&(r.s=="att"||r.s=="cours"))a+=`<div class="card"><b>Attribuer à un agent</b><select id="ag">${S.users.filter(u=>u.r=="agent"&&u.a).map(u=>`<option value="${u.id}" ${r.ag==u.id?"selected":""}>${E(u.n)}</option>`).join("")}</select><input id="dp" type="date" value="${r.dp||today()}"><button onclick="assign(${r.id})">Valider et attribuer</button></div>`;
+if(adm&&r.s=="att")a+=`<div class="card"><b>Rejeter</b><input id="mo" placeholder="Motif du rejet (obligatoire)"><button class="no" onclick="reject(${r.id})">Rejeter le signalement</button></div>`;
+if(ag&&r.s=="att")a+=`<button onclick="setS(${r.id},'cours','Intervention démarrée')">Démarrer l’intervention</button>`;
+if(ag&&r.s=="cours")a+=`<div class="card"><input id="cm" placeholder="Commentaire (facultatif)"><button onclick="resolve(${r.id})">Marquer comme résolu</button></div>`;
+return `<button class="g" onclick="V.sel=null;render()">← Retour</button><div class="card"><div class="row sp"><b>${E(r.t)}</b>${bad(r.s)}</div><p>${E(r.d)||"<i>Pas de description.</i>"}</p>${r.ph?`<img class="pv" src="${r.ph}" alt="Photo">`:""}<small class="mut">${CAT[r.c]} · ${r.dt}${adm||ag?" · signalé par "+E(usr(r.u).n):""}${r.ag?" · agent : "+E(usr(r.ag).n):""}</small>${r.dup?`<p>⚠️ Doublon possible : un signalement proche existe déjà.</p>`:""}</div>${mapHTML([r])}<h3>Historique</h3><div class="card">${r.h.map(h=>`<div><small class="mut">${h[0]}</small> ${E(h[1])} <small class="mut">(${E(h[2])})</small></div>`).join("")}</div>${a}`}
+
+function view(){if(V.sel)return detail();const r=U.r,t=V.tab;if(t=="map")return mapScreen();
+if(r=="citoyen"){if(t=="home")return stats(mine())+`<h3>Derniers signalements</h3>`+list(mine().slice(-3).reverse());if(t=="new")return formView();return `<h3>Mes signalements</h3>`+list(mine().slice().reverse())}
+if(r=="agent")return stats(mine())+`<h3>Missions à traiter</h3>`+list(mine().filter(x=>x.s=="att"||x.s=="cours"))+`<h3>Terminées</h3>`+list(mine().filter(x=>x.s=="ok"));
+if(t=="home")return stats(S.reports)+bars();
+if(t=="rep")return `<h3>Signalements</h3><select onchange="V.f=this.value;render()"><option value="">Tous les statuts</option>${Object.keys(ST).map(k=>`<option value="${k}" ${V.f==k?"selected":""}>${ST[k][0]}</option>`).join("")}</select>`+list(S.reports.filter(x=>!V.f||x.s==V.f).slice().reverse());
+return usersView()}
+
+function render(){const a=$("#app");if(!U){a.innerHTML=authView();return}
+a.innerHTML=`<div class="top"><b>🌿 EcoClean</b><small class="mut">${E(U.n)} · ${U.r}</small><button class="g" onclick="logout()">Quitter</button></div><main>${view()}</main><nav>${TABS[U.r].map(([k,l,i])=>`<button class="${V.tab==k&&!V.sel?"on":""}" onclick="go('${k}')">${i}<small>${l}</small></button>`).join("")}</nav>`}
+
+function login(e){const u=S.users.find(x=>x.e==String(e).trim().toLowerCase());if(!u)return toast("Compte inconnu.");if(!u.a)return toast("Compte désactivé.");U=u;V={tab:"home",z:1,f:""};render();scrollTo(0,0)}
+function logout(){U=null;render()}
+function reg(){const n=$("#rn").value.trim(),e=$("#re").value.trim().toLowerCase();if(!n||!/^\S+@\S+\.\S+$/.test(e))return toast("Nom et e-mail valides requis.");if(S.users.some(u=>u.e==e))return toast("Cet e-mail est déjà utilisé.");S.users.push({id:Date.now(),n,e,r:"citoyen",a:1});save();login(e)}
+function go(k){V.tab=k;V.sel=null;V.mk=null;if(k=="new"){V.pos=null;V.ph=null}render();scrollTo(0,0)}
+function opn(id){V.sel=id;render();scrollTo(0,0)}
+function mk(id){V.mk=id;render()}
+function pick(e){const r=e.currentTarget.getBoundingClientRect();V.pos=[Math.round((e.clientX-r.left)/r.width*1000)/10,Math.round((e.clientY-r.top)/r.height*700)/10];$("#mw").innerHTML=mapHTML([],{pick:1,pin:V.pos})}
+function geo(){V.pos=[+(40+Math.random()*20).toFixed(1),+(20+Math.random()*20).toFixed(1)];$("#mw").innerHTML=mapHTML([],{pick:1,pin:V.pos});toast("Position simulée enregistrée.")}
+function photo(i){const f=i.files[0];if(!f)return;if(!/^image\/(jpeg|png)$/.test(f.type)){i.value="";return toast("Format refusé : JPG ou PNG uniquement.")}
+const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);V.ph=c.toDataURL("image/jpeg",.6);const p=$("#pv");p.src=V.ph;p.hidden=false};im.src=fr.result};fr.readAsDataURL(f)}
+function submitR(){const t=$("#ft").value.trim(),c=+$("#fc").value;if(!t)return toast("Le titre est obligatoire.");if(!V.pos)return toast("Choisissez la position sur la carte.");
+const dup=S.reports.some(r=>r.c==c&&(r.s=="att"||r.s=="cours")&&Math.hypot(r.x-V.pos[0],r.y-V.pos[1])<4);
+S.reports.push({id:S.n++,t,c,d:$("#fd").value.trim(),x:V.pos[0],y:V.pos[1],u:U.id,s:"att",ag:null,ph:V.ph||null,dup:dup?1:0,dt:today(),h:[[today(),"Signalement créé",U.n]]});save();toast(dup?"Envoyé. Un signalement proche existe : il sera vérifié.":"Signalement envoyé.");V.tab="mine";V.pos=V.ph=null;render();scrollTo(0,0)}
+function setS(id,s,t){const r=find(id);r.s=s;log(r,t);save();render()}
+function assign(id){const r=find(id);r.ag=+$("#ag").value;r.dp=$("#dp").value;log(r,"Attribué à "+usr(r.ag).n+" (prévu le "+r.dp+")");save();toast("Intervention attribuée.");render()}
+function reject(id){const m=$("#mo").value.trim();if(!m)return toast("Le motif est obligatoire.");const r=find(id);r.s="rej";r.m=m;log(r,"Rejeté : "+m);save();render()}
+function resolve(id){const r=find(id),c=$("#cm").value.trim();r.s="ok";log(r,"Résolu"+(c?" : "+c:""));save();render()}
+function tog(id){if(id==U.id)return toast("Vous ne pouvez pas désactiver votre propre compte.");const u=usr(id);u.a=u.a?0:1;save();render()}
+function addAgent(){const n=$("#an").value.trim(),e=$("#ae").value.trim().toLowerCase();if(!n||!/^\S+@\S+\.\S+$/.test(e))return toast("Nom et e-mail valides requis.");if(S.users.some(u=>u.e==e))return toast("E-mail déjà utilisé.");S.users.push({id:Date.now(),n,e,r:"agent",a:1});save();render()}
+load();render();
+</script></body></html>
